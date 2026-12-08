@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  const STORAGE_KEY_V3 = "utcc_mkt_exam_v3";
   const STORAGE_KEY_V2 = "utcc_mkt_exam_v2";
   const LEGACY_STORAGE_KEY = "utcc_mkt_exam_v1";
   const THAI_LETTERS = ["ก", "ข", "ค", "ง", "จ"];
@@ -19,30 +20,30 @@
     set1: {
       id: "set1",
       shortTitle: "ชุดที่ 1",
-      subtitle: "ชุดที่ 1 : กลยุทธ์หลักและเหตุการณ์สมมติ (90 ข้อ · 5 ตัวเลือก)",
-      metaSuffix: "วิเคราะห์เชิงลึก",
-      questions: Array.isArray(window.EXAM_QUESTIONS) ? window.EXAM_QUESTIONS : []
+      subtitle: "ชุดที่ 1 : ข้อสอบเน้นความจำ นิยาม และสูตรทฤษฎีแม่นยำ (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "แม่นยำทุกสูตรและทฤษฎี",
+      questions: Array.isArray(window.EXAM_QUESTIONS_SET3) ? window.EXAM_QUESTIONS_SET3 : []
     },
     set2: {
       id: "set2",
       shortTitle: "ชุดที่ 2",
-      subtitle: "ชุดที่ 2 : แนวข้อสอบปลายภาคระดับมหาวิทยาลัย ชั้นปริญญาตรี (90 ข้อ · 5 ตัวเลือก)",
-      metaSuffix: "ประยุกต์ระดับปริญญาตรี",
-      questions: Array.isArray(window.EXAM_QUESTIONS_SET2) ? window.EXAM_QUESTIONS_SET2 : []
+      subtitle: "ชุดที่ 2 : แนวควิซประยุกต์กระชับ (กรณีสั้น 2–3 ประโยคและคำนวณ · 90 ข้อ)",
+      metaSuffix: "กรณีสั้น 2–3 ประโยค",
+      questions: Array.isArray(window.EXAM_QUESTIONS_SET4) ? window.EXAM_QUESTIONS_SET4 : []
     },
     set3: {
       id: "set3",
       shortTitle: "ชุดที่ 3",
-      subtitle: "ชุดที่ 3 : ข้อสอบเน้นความจำ นิยาม และสูตรทฤษฎีแม่นยำ (90 ข้อ · 5 ตัวเลือก)",
-      metaSuffix: "แม่นยำทุกสูตรและทฤษฎี",
-      questions: Array.isArray(window.EXAM_QUESTIONS_SET3) ? window.EXAM_QUESTIONS_SET3 : []
+      subtitle: "ชุดที่ 3 : แนวข้อสอบปลายภาคระดับมหาวิทยาลัย ชั้นปริญญาตรี (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "ประยุกต์ระดับปริญญาตรี",
+      questions: Array.isArray(window.EXAM_QUESTIONS_SET2) ? window.EXAM_QUESTIONS_SET2 : []
     },
     set4: {
       id: "set4",
       shortTitle: "ชุดที่ 4",
-      subtitle: "ชุดที่ 4 : แนวควิซประยุกต์กระชับ (กรณีสั้น 2–3 ประโยคและคำนวณ · 90 ข้อ)",
-      metaSuffix: "กรณีสั้น 2–3 ประโยค",
-      questions: Array.isArray(window.EXAM_QUESTIONS_SET4) ? window.EXAM_QUESTIONS_SET4 : []
+      subtitle: "ชุดที่ 4 : กลยุทธ์หลักและเหตุการณ์สมมติ (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "วิเคราะห์เชิงลึก",
+      questions: Array.isArray(window.EXAM_QUESTIONS) ? window.EXAM_QUESTIONS : []
     }
   };
 
@@ -171,9 +172,9 @@
 
   function loadState() {
     try {
-      const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
-      if (rawV2) {
-        const parsed = JSON.parse(rawV2);
+      const rawV3 = localStorage.getItem(STORAGE_KEY_V3);
+      if (rawV3) {
+        const parsed = JSON.parse(rawV3);
         if (parsed && typeof parsed === "object") {
           if (parsed.activeSetId && EXAM_SETS[parsed.activeSetId]) {
             appState.activeSetId = parsed.activeSetId;
@@ -190,6 +191,28 @@
         return;
       }
 
+      const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+      if (rawV2) {
+        const parsed = JSON.parse(rawV2);
+        const v2ToV3Map = { set3: "set1", set4: "set2", set2: "set3", set1: "set4" };
+        if (parsed && typeof parsed === "object") {
+          const mappedActive = v2ToV3Map[parsed.activeSetId];
+          if (mappedActive && EXAM_SETS[mappedActive]) {
+            appState.activeSetId = mappedActive;
+          }
+          if (parsed.theme === "light" || parsed.theme === "dark") {
+            appState.theme = parsed.theme;
+          }
+          if (parsed.sets && typeof parsed.sets === "object") {
+            for (const [oldId, newId] of Object.entries(v2ToV3Map)) {
+              applySavedSetFields(appState.sets[newId], parsed.sets[oldId]);
+            }
+          }
+        }
+        saveState();
+        return;
+      }
+
       const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (legacyRaw) {
         const legacy = JSON.parse(legacyRaw);
@@ -197,7 +220,7 @@
           if (legacy.theme === "light" || legacy.theme === "dark") {
             appState.theme = legacy.theme;
           }
-          applySavedSetFields(appState.sets.set1, legacy);
+          applySavedSetFields(appState.sets.set4, legacy);
         }
       }
     } catch (_) {
@@ -208,7 +231,7 @@
   function saveState() {
     try {
       localStorage.setItem(
-        STORAGE_KEY_V2,
+        STORAGE_KEY_V3,
         JSON.stringify({
           activeSetId: appState.activeSetId,
           theme: appState.theme,
