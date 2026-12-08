@@ -1125,8 +1125,8 @@ button {
 /* Mobile Phones (<= 640px): single-hand layout, compact 2x2 tabs, roomy cards */
 @media (max-width: 640px) {
   .topbar-inner {
-    padding: 10px 12px;
-    gap: 10px;
+    padding: 10px 10px;
+    gap: 8px;
   }
 
   .brand {
@@ -1167,25 +1167,33 @@ button {
   }
 
   .timer-pill {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
     justify-content: space-between;
-    padding: 4px 8px;
-    font-size: 0.78rem;
+    padding: 4px 7px;
+    font-size: 0.76rem;
     gap: 4px;
-    min-height: 38px;
+    min-height: 36px;
+  }
+
+  .timer-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
   }
 
   .timer-ctrl-btn {
-    padding: 3px 7px;
-    font-size: 0.74rem;
-    min-height: 30px;
+    padding: 3px 6px;
+    font-size: 0.72rem;
+    min-height: 28px;
   }
 
   #btnTheme,
   #btnMapMobile {
-    padding: 5px 8px;
-    font-size: 0.76rem;
-    min-height: 38px;
+    flex-shrink: 0;
+    padding: 5px 7px;
+    font-size: 0.74rem;
+    min-height: 36px;
     white-space: nowrap;
   }
 
