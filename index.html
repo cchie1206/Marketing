@@ -2,7 +2,7 @@
 <html lang="th" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>คลังแบบทดสอบกลยุทธ์การตลาด 4 ชุด 360 ข้อ (บทที่ 7–12)</title>
   <meta name="description" content="คลังแบบทดสอบวิชาการตลาด 4 ชุด รวม 360 ข้อ 5 ตัวเลือก: ชุดที่ 1 เน้นความจำและนิยาม, ชุดที่ 2 แนวควิซประยุกต์กระชับ, ชุดที่ 3 แนวข้อสอบปลายภาคระดับปริญญาตรี, ชุดที่ 4 เหตุการณ์สมมติ (บทที่ 7–12)" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-badge" id="brandBadge">360 ข้อ · 4 ชุด</div>
@@ -72,6 +72,9 @@
   </header>
 
   <main class="app-layout">
+    <!-- Sidebar Drawer Backdrop (Mobile / iPad Portrait) -->
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop" aria-hidden="true"></div>
+
     <!-- Sidebar Navigator -->
     <aside class="sidebar" id="sidebarPanel" aria-label="ตัวกรองและแผนผังข้อสอบ">
       <div class="sidebar-header">
@@ -173,9 +176,14 @@
             <span class="pill-badge" id="qChapter">บทที่ 7</span>
             <span class="pill-badge diff" id="qDifficulty">สูงมาก</span>
           </div>
-          <button type="button" id="btnFlag" class="flag-btn" aria-pressed="false">
-            🚩 ปักธงทบทวน
-          </button>
+          <div class="q-meta-actions">
+            <button type="button" id="btnMapInline" class="flag-btn mobile-only" aria-label="เปิดแผนผังข้อสอบ">
+              📋 แผนผัง (<span id="inlineProgress">0/90</span>)
+            </button>
+            <button type="button" id="btnFlag" class="flag-btn" aria-pressed="false">
+              🚩 ปักธงทบทวน
+            </button>
+          </div>
         </div>
 
         <div class="topic-line" id="qTopic">ประเด็นทดสอบ: -</div>

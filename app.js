@@ -76,6 +76,7 @@
   };
 
   const el = {
+    topbar: document.getElementById("topbar"),
     activeSetSubtitle: document.getElementById("activeSetSubtitle"),
     setTabs: Array.from(document.querySelectorAll(".set-tab")),
     metaSet1: document.getElementById("metaSet1"),
@@ -91,8 +92,11 @@
     btnTimerReset: document.getElementById("btnTimerReset"),
     btnTheme: document.getElementById("btnTheme"),
     btnMapMobile: document.getElementById("btnMapMobile"),
+    btnMapInline: document.getElementById("btnMapInline"),
     mobileProgress: document.getElementById("mobileProgress"),
+    inlineProgress: document.getElementById("inlineProgress"),
     sidebarPanel: document.getElementById("sidebarPanel"),
+    sidebarBackdrop: document.getElementById("sidebarBackdrop"),
     btnCloseSidebar: document.getElementById("btnCloseSidebar"),
     statsLine: document.getElementById("statsLine"),
     progressFill: document.getElementById("progressFill"),
@@ -322,6 +326,17 @@
     return filtered[0];
   }
 
+  function syncTopbarHeight() {
+    if (!el.topbar) return;
+    document.documentElement.style.setProperty("--topbar-height", `${el.topbar.offsetHeight}px`);
+  }
+
+  function setSidebarOpen(isOpen) {
+    el.sidebarPanel.classList.toggle("open", isOpen);
+    if (el.sidebarBackdrop) el.sidebarBackdrop.classList.toggle("hidden", !isOpen);
+    document.body.classList.toggle("drawer-open", isOpen);
+  }
+
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", appState.theme);
     el.btnTheme.textContent = appState.theme === "dark" ? "☀️ สว่าง" : "🌙 มืด";
@@ -389,6 +404,7 @@
 
     el.statsLine.textContent = `ตอบแล้ว ${answeredCount} / ${total} ข้อ`;
     el.mobileProgress.textContent = `${answeredCount}/${total}`;
+    if (el.inlineProgress) el.inlineProgress.textContent = `${answeredCount}/${total}`;
     el.flagCount.textContent = String(flagTotal);
     el.progressFill.style.width = `${total ? Math.round((answeredCount / total) * 100) : 0}%`;
 
@@ -428,7 +444,7 @@
         s.currentQId = q.id;
         saveState();
         renderAll();
-        el.sidebarPanel.classList.remove("open");
+        setSidebarOpen(false);
       });
 
       frag.appendChild(btn);
@@ -638,6 +654,7 @@
     renderGrid(filtered);
     renderQuestion(filtered);
     renderResults();
+    syncTopbarHeight();
   }
 
   function selectAnswer(qId, choiceIdx) {
@@ -726,7 +743,7 @@
     s.submitted = true;
     appState.timerRunning = false;
     el.submitModal.classList.add("hidden");
-    el.sidebarPanel.classList.remove("open");
+    setSidebarOpen(false);
     saveState();
     renderAll();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -790,8 +807,11 @@
       updateTimerUI();
     });
 
-    el.btnMapMobile.addEventListener("click", () => el.sidebarPanel.classList.add("open"));
-    el.btnCloseSidebar.addEventListener("click", () => el.sidebarPanel.classList.remove("open"));
+    el.btnMapMobile.addEventListener("click", () => setSidebarOpen(true));
+    if (el.btnMapInline) el.btnMapInline.addEventListener("click", () => setSidebarOpen(true));
+    el.btnCloseSidebar.addEventListener("click", () => setSidebarOpen(false));
+    if (el.sidebarBackdrop) el.sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+    window.addEventListener("resize", syncTopbarHeight);
 
     el.chapterFilter.addEventListener("change", (e) => {
       state().chapterFilter = e.target.value;
@@ -866,6 +886,10 @@
       if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
       if (!el.submitModal.classList.contains("hidden")) {
         if (e.key === "Escape") el.submitModal.classList.add("hidden");
+        return;
+      }
+      if (el.sidebarPanel.classList.contains("open")) {
+        if (e.key === "Escape") setSidebarOpen(false);
         return;
       }
       if (e.key === "ArrowLeft") navigateStep(-1);
