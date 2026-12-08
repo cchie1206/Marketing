@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const ALL_QUESTIONS = Array.isArray(window.EXAM_QUESTIONS) ? window.EXAM_QUESTIONS : [];
-  const STORAGE_KEY = "utcc_mkt_exam_v1";
+  const STORAGE_KEY_V2 = "utcc_mkt_exam_v2";
+  const LEGACY_STORAGE_KEY = "utcc_mkt_exam_v1";
   const THAI_LETTERS = ["ก", "ข", "ค", "ง", "จ"];
 
   const CHAPTER_META = [
@@ -15,24 +15,64 @@
     { id: "integrated", label: "ส่วนที่ 7 : บูรณาการข้ามบท" }
   ];
 
-  const state = {
-    mode: "practice", // 'practice' | 'exam'
-    theme: "dark",
-    chapterFilter: "all",
-    onlyFlagged: false,
-    onlyWrong: false,
-    shuffled: false,
-    shuffleSeedOrder: [],
-    currentQId: ALL_QUESTIONS.length ? ALL_QUESTIONS[0].id : 1,
-    answers: {}, // { [id]: number }
-    flagged: {}, // { [id]: true }
-    submitted: false,
-    elapsedSeconds: 0,
-    timerRunning: true
+  const EXAM_SETS = {
+    set1: {
+      id: "set1",
+      shortTitle: "ชุดที่ 1",
+      subtitle: "ชุดที่ 1 : กลยุทธ์หลักและเหตุการณ์สมมติ (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "วิเคราะห์เชิงลึก",
+      questions: Array.isArray(window.EXAM_QUESTIONS) ? window.EXAM_QUESTIONS : []
+    },
+    set2: {
+      id: "set2",
+      shortTitle: "ชุดที่ 2",
+      subtitle: "ชุดที่ 2 : ข้อสอบประยุกต์ขั้นสูงและการตัดสินใจผู้บริหาร (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "ตัดสินใจผู้บริหาร",
+      questions: Array.isArray(window.EXAM_QUESTIONS_SET2) ? window.EXAM_QUESTIONS_SET2 : []
+    },
+    set3: {
+      id: "set3",
+      shortTitle: "ชุดที่ 3",
+      subtitle: "ชุดที่ 3 : ข้อสอบเน้นความจำ นิยาม และสูตรทฤษฎีแม่นยำ (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "แม่นยำทุกสูตรและทฤษฎี",
+      questions: Array.isArray(window.EXAM_QUESTIONS_SET3) ? window.EXAM_QUESTIONS_SET3 : []
+    }
   };
 
-  // DOM References
+  function createEmptySetState(questions) {
+    return {
+      mode: "practice",
+      chapterFilter: "all",
+      onlyFlagged: false,
+      onlyWrong: false,
+      shuffled: false,
+      shuffleSeedOrder: [],
+      currentQId: questions.length ? questions[0].id : 1,
+      answers: {},
+      flagged: {},
+      submitted: false,
+      elapsedSeconds: 0
+    };
+  }
+
+  const appState = {
+    activeSetId: "set1",
+    theme: "dark",
+    timerRunning: true,
+    sets: {
+      set1: createEmptySetState(EXAM_SETS.set1.questions),
+      set2: createEmptySetState(EXAM_SETS.set2.questions),
+      set3: createEmptySetState(EXAM_SETS.set3.questions)
+    }
+  };
+
   const el = {
+    activeSetSubtitle: document.getElementById("activeSetSubtitle"),
+    setTabs: Array.from(document.querySelectorAll(".set-tab")),
+    metaSet1: document.getElementById("metaSet1"),
+    metaSet2: document.getElementById("metaSet2"),
+    metaSet3: document.getElementById("metaSet3"),
+    sidebarSetTitle: document.getElementById("sidebarSetTitle"),
     btnModePractice: document.getElementById("btnModePractice"),
     btnModeExam: document.getElementById("btnModeExam"),
     timerBox: document.getElementById("timerBox"),
@@ -54,6 +94,8 @@
     btnSubmitExam: document.getElementById("btnSubmitExam"),
     btnResetExam: document.getElementById("btnResetExam"),
     resultsPanel: document.getElementById("resultsPanel"),
+    resultSetBadge: document.getElementById("resultSetBadge"),
+    resultHeading: document.getElementById("resultHeading"),
     resultSubtitle: document.getElementById("resultSubtitle"),
     scoreBig: document.getElementById("scoreBig"),
     scorePct: document.getElementById("scorePct"),
@@ -72,6 +114,7 @@
     qDifficulty: document.getElementById("qDifficulty"),
     btnFlag: document.getElementById("btnFlag"),
     qTopic: document.getElementById("qTopic"),
+    scenarioBox: document.getElementById("scenarioBox"),
     qScenario: document.getElementById("qScenario"),
     qPrompt: document.getElementById("qPrompt"),
     choicesList: document.getElementById("choicesList"),
@@ -91,43 +134,77 @@
   let timerHandle = null;
   let tempRevealId = null;
 
+  function activeSet() {
+    return EXAM_SETS[appState.activeSetId] || EXAM_SETS.set1;
+  }
+
+  function activeQuestions() {
+    return activeSet().questions;
+  }
+
+  function state() {
+    return appState.sets[appState.activeSetId];
+  }
+
+  function applySavedSetFields(target, saved) {
+    if (!saved || typeof saved !== "object") return;
+    if (saved.mode === "exam" || saved.mode === "practice") target.mode = saved.mode;
+    if (typeof saved.chapterFilter === "string") target.chapterFilter = saved.chapterFilter;
+    if (typeof saved.currentQId === "number") target.currentQId = saved.currentQId;
+    if (saved.answers && typeof saved.answers === "object") target.answers = saved.answers;
+    if (saved.flagged && typeof saved.flagged === "object") target.flagged = saved.flagged;
+    if (typeof saved.submitted === "boolean") target.submitted = saved.submitted;
+    if (typeof saved.elapsedSeconds === "number") target.elapsedSeconds = saved.elapsedSeconds;
+  }
+
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (saved && typeof saved === "object") {
-        if (saved.mode === "exam" || saved.mode === "practice") state.mode = saved.mode;
-        if (saved.theme === "light" || saved.theme === "dark") state.theme = saved.theme;
-        if (saved.chapterFilter) state.chapterFilter = saved.chapterFilter;
-        if (typeof saved.currentQId === "number") state.currentQId = saved.currentQId;
-        if (saved.answers && typeof saved.answers === "object") state.answers = saved.answers;
-        if (saved.flagged && typeof saved.flagged === "object") state.flagged = saved.flagged;
-        if (typeof saved.submitted === "boolean") state.submitted = saved.submitted;
-        if (typeof saved.elapsedSeconds === "number") state.elapsedSeconds = saved.elapsedSeconds;
+      const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+      if (rawV2) {
+        const parsed = JSON.parse(rawV2);
+        if (parsed && typeof parsed === "object") {
+          if (parsed.activeSetId && EXAM_SETS[parsed.activeSetId]) {
+            appState.activeSetId = parsed.activeSetId;
+          }
+          if (parsed.theme === "light" || parsed.theme === "dark") {
+            appState.theme = parsed.theme;
+          }
+          if (parsed.sets && typeof parsed.sets === "object") {
+            for (const setId of Object.keys(EXAM_SETS)) {
+              applySavedSetFields(appState.sets[setId], parsed.sets[setId]);
+            }
+          }
+        }
+        return;
+      }
+
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw);
+        if (legacy && typeof legacy === "object") {
+          if (legacy.theme === "light" || legacy.theme === "dark") {
+            appState.theme = legacy.theme;
+          }
+          applySavedSetFields(appState.sets.set1, legacy);
+        }
       }
     } catch (_) {
-      // Ignore storage errors
+      // Ignore storage read errors
     }
   }
 
   function saveState() {
     try {
       localStorage.setItem(
-        STORAGE_KEY,
+        STORAGE_KEY_V2,
         JSON.stringify({
-          mode: state.mode,
-          theme: state.theme,
-          chapterFilter: state.chapterFilter,
-          currentQId: state.currentQId,
-          answers: state.answers,
-          flagged: state.flagged,
-          submitted: state.submitted,
-          elapsedSeconds: state.elapsedSeconds
+          activeSetId: appState.activeSetId,
+          theme: appState.theme,
+          sets: appState.sets
         })
       );
     } catch (_) {
-      // Ignore storage errors
+      // Ignore storage write errors
     }
   }
 
@@ -153,61 +230,124 @@
     return String(choiceText || "").replace(/^[กขคงจ]\.\s*/, "");
   }
 
+  function renderChapterOptions() {
+    const questions = activeQuestions();
+    const s = state();
+    el.chapterFilter.innerHTML = "";
+
+    const allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = `ทั้งหมด (${questions.length} ข้อ)`;
+    el.chapterFilter.appendChild(allOpt);
+
+    let hasSelected = s.chapterFilter === "all";
+    for (const ch of CHAPTER_META) {
+      const count = questions.filter((q) => q.chapter === ch.id).length;
+      if (count === 0) continue;
+      const opt = document.createElement("option");
+      opt.value = ch.id;
+      opt.textContent = `${ch.label} (${count} ข้อ)`;
+      el.chapterFilter.appendChild(opt);
+      if (s.chapterFilter === ch.id) hasSelected = true;
+    }
+
+    if (!hasSelected) s.chapterFilter = "all";
+    el.chapterFilter.value = s.chapterFilter;
+  }
+
   function getFilteredQuestions() {
-    let list = ALL_QUESTIONS.slice();
-    if (state.shuffled && state.shuffleSeedOrder.length === ALL_QUESTIONS.length) {
-      const orderMap = new Map(state.shuffleSeedOrder.map((id, idx) => [id, idx]));
+    const questions = activeQuestions();
+    const s = state();
+    let list = questions.slice();
+
+    if (s.shuffled && s.shuffleSeedOrder.length === questions.length) {
+      const orderMap = new Map(s.shuffleSeedOrder.map((id, idx) => [id, idx]));
       list.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
     }
-    if (state.chapterFilter !== "all") {
-      list = list.filter((q) => q.chapter === state.chapterFilter);
+    if (s.chapterFilter !== "all") {
+      list = list.filter((q) => q.chapter === s.chapterFilter);
     }
-    if (state.onlyFlagged) {
-      list = list.filter((q) => !!state.flagged[q.id]);
+    if (s.onlyFlagged) {
+      list = list.filter((q) => !!s.flagged[q.id]);
     }
-    if (state.onlyWrong && state.submitted) {
-      list = list.filter((q) => state.answers[q.id] !== undefined && state.answers[q.id] !== q.answer);
+    if (s.onlyWrong && s.submitted) {
+      list = list.filter((q) => s.answers[q.id] !== undefined && s.answers[q.id] !== q.answer);
     }
     return list;
   }
 
   function ensureValidCurrent(filtered) {
+    const s = state();
     if (!filtered.length) return null;
-    const found = filtered.find((q) => q.id === state.currentQId);
+    const found = filtered.find((q) => q.id === s.currentQId);
     if (found) return found;
-    state.currentQId = filtered[0].id;
+    s.currentQId = filtered[0].id;
     return filtered[0];
   }
 
   function applyTheme() {
-    document.documentElement.setAttribute("data-theme", state.theme);
-    el.btnTheme.textContent = state.theme === "dark" ? "☀️ สว่าง" : "🌙 มืด";
+    document.documentElement.setAttribute("data-theme", appState.theme);
+    el.btnTheme.textContent = appState.theme === "dark" ? "☀️ สว่าง" : "🌙 มืด";
+  }
+
+  function applySetHeaderUI() {
+    const setInfo = activeSet();
+    el.activeSetSubtitle.textContent = setInfo.subtitle;
+    el.sidebarSetTitle.textContent = `แผนผังข้อสอบ (${setInfo.shortTitle})`;
+
+    el.setTabs.forEach((tab) => {
+      const id = tab.getAttribute("data-set");
+      const isActive = id === appState.activeSetId;
+      tab.classList.toggle("active", isActive);
+      tab.setAttribute("aria-selected", isActive ? "true" : "false");
+    });
+
+    const updateSetBadge = (id, targetEl) => {
+      const qs = EXAM_SETS[id].questions;
+      const st = appState.sets[id];
+      const answered = Object.keys(st.answers).length;
+      if (st.submitted) {
+        const correct = qs.filter((q) => st.answers[q.id] === q.answer).length;
+        targetEl.textContent = `ส่งแล้ว ${correct}/${qs.length} คะแนน · ${EXAM_SETS[id].metaSuffix}`;
+      } else {
+        targetEl.textContent = `${answered}/${qs.length} ข้อ · ${EXAM_SETS[id].metaSuffix}`;
+      }
+    };
+
+    updateSetBadge("set1", el.metaSet1);
+    updateSetBadge("set2", el.metaSet2);
+    updateSetBadge("set3", el.metaSet3);
   }
 
   function applyModeUI() {
-    el.btnModePractice.classList.toggle("active", state.mode === "practice");
-    el.btnModeExam.classList.toggle("active", state.mode === "exam");
-    el.btnRevealOne.classList.toggle("hidden", state.mode !== "exam" || state.submitted);
+    const s = state();
+    el.btnModePractice.classList.toggle("active", s.mode === "practice");
+    el.btnModeExam.classList.toggle("active", s.mode === "exam");
+    el.btnRevealOne.classList.toggle("hidden", s.mode !== "exam" || s.submitted);
+    el.timerDisplay.textContent = formatTime(s.elapsedSeconds);
   }
 
   function updateStats() {
-    const total = ALL_QUESTIONS.length;
-    const answeredCount = Object.keys(state.answers).length;
-    const flagTotal = Object.keys(state.flagged).length;
+    const total = activeQuestions().length;
+    const s = state();
+    const answeredCount = Object.keys(s.answers).length;
+    const flagTotal = Object.keys(s.flagged).length;
 
     el.statsLine.textContent = `ตอบแล้ว ${answeredCount} / ${total} ข้อ`;
     el.mobileProgress.textContent = `${answeredCount}/${total}`;
     el.flagCount.textContent = String(flagTotal);
     el.progressFill.style.width = `${total ? Math.round((answeredCount / total) * 100) : 0}%`;
 
-    el.btnOnlyWrong.classList.toggle("hidden", !state.submitted);
-    el.btnOnlyFlagged.classList.toggle("active", state.onlyFlagged);
-    el.btnOnlyWrong.classList.toggle("active", state.onlyWrong);
-    el.btnShuffle.classList.toggle("active", state.shuffled);
-    el.chapterFilter.value = state.chapterFilter;
+    el.btnOnlyWrong.classList.toggle("hidden", !s.submitted);
+    el.btnOnlyFlagged.classList.toggle("active", s.onlyFlagged);
+    el.btnOnlyWrong.classList.toggle("active", s.onlyWrong);
+    el.btnShuffle.classList.toggle("active", s.shuffled);
+    el.btnSubmitExam.disabled = s.submitted;
+    el.btnSubmitExam.textContent = s.submitted ? "ส่งข้อสอบชุดนี้แล้ว" : "ส่งข้อสอบและสรุปผลคะแนน";
   }
 
   function renderGrid(filtered) {
+    const s = state();
     el.questionGrid.innerHTML = "";
     const frag = document.createDocumentFragment();
     for (const q of filtered) {
@@ -217,8 +357,8 @@
       btn.textContent = String(q.id);
       btn.title = `ข้อที่ ${q.id}: ${q.topic}`;
 
-      const userAns = state.answers[q.id];
-      const isRevealed = state.submitted || (state.mode === "practice" && userAns !== undefined);
+      const userAns = s.answers[q.id];
+      const isRevealed = s.submitted || (s.mode === "practice" && userAns !== undefined);
 
       if (isRevealed && userAns !== undefined) {
         btn.classList.add(userAns === q.answer ? "correct" : "wrong");
@@ -226,16 +366,12 @@
         btn.classList.add("answered");
       }
 
-      if (state.flagged[q.id]) {
-        btn.classList.add("flagged");
-      }
-      if (q.id === state.currentQId) {
-        btn.classList.add("current");
-      }
+      if (s.flagged[q.id]) btn.classList.add("flagged");
+      if (q.id === s.currentQId) btn.classList.add("current");
 
       btn.addEventListener("click", () => {
         tempRevealId = null;
-        state.currentQId = q.id;
+        s.currentQId = q.id;
         saveState();
         renderAll();
         el.sidebarPanel.classList.remove("open");
@@ -247,13 +383,16 @@
   }
 
   function renderQuestion(filtered) {
+    const questions = activeQuestions();
+    const s = state();
     const q = ensureValidCurrent(filtered);
     if (!q) {
       el.qNumber.textContent = "ไม่พบข้อสอบตามตัวกรอง";
       el.qChapter.textContent = "ตัวกรองว่าง";
       el.qDifficulty.textContent = "-";
       el.qTopic.textContent = "ไม่มีข้อสอบที่ตรงกับเงื่อนไขตัวกรองปัจจุบัน กรุณายกเลิกตัวกรอง 'ปักธง' หรือ 'เฉพาะข้อผิด'";
-      el.qScenario.innerHTML = "<p>ลองเลือกแสดง 'ทั้งหมด' หรือปิดตัวกรองย่อยด้านซ้ายมือ</p>";
+      el.scenarioBox.classList.add("hidden");
+      el.qScenario.innerHTML = "";
       el.qPrompt.textContent = "";
       el.choicesList.innerHTML = "";
       el.explanationBox.classList.add("hidden");
@@ -264,22 +403,29 @@
     }
 
     const idxInList = filtered.findIndex((item) => item.id === q.id);
-    const userAns = state.answers[q.id];
+    const userAns = s.answers[q.id];
     const showFeedback =
-      state.submitted ||
-      (state.mode === "practice" && userAns !== undefined) ||
+      s.submitted ||
+      (s.mode === "practice" && userAns !== undefined) ||
       tempRevealId === q.id;
 
-    el.qNumber.textContent = `ข้อที่ ${q.id} / ${ALL_QUESTIONS.length}`;
+    el.qNumber.textContent = `${activeSet().shortTitle} · ข้อที่ ${q.id} / ${questions.length}`;
     el.qChapter.textContent = q.chapterLabel;
-    el.qDifficulty.textContent = `ระดับความยาก: ${q.difficulty}`;
+    el.qDifficulty.textContent = `ระดับ: ${q.difficulty}`;
     el.qTopic.textContent = `ประเด็นทดสอบ: ${q.topic}`;
 
-    el.btnFlag.classList.toggle("flagged", !!state.flagged[q.id]);
-    el.btnFlag.setAttribute("aria-pressed", state.flagged[q.id] ? "true" : "false");
-    el.btnFlag.textContent = state.flagged[q.id] ? "🚩 ปักธงแล้ว" : "🚩 ปักธงทบทวน";
+    el.btnFlag.classList.toggle("flagged", !!s.flagged[q.id]);
+    el.btnFlag.setAttribute("aria-pressed", s.flagged[q.id] ? "true" : "false");
+    el.btnFlag.textContent = s.flagged[q.id] ? "🚩 ปักธงแล้ว" : "🚩 ปักธงทบทวน";
 
-    renderParagraphs(el.qScenario, q.scenario);
+    const hasScenario = Boolean(q.scenario && q.scenario.trim());
+    el.scenarioBox.classList.toggle("hidden", !hasScenario);
+    if (hasScenario) {
+      renderParagraphs(el.qScenario, q.scenario);
+    } else {
+      el.qScenario.innerHTML = "";
+    }
+
     el.qPrompt.textContent = q.question;
 
     el.choicesList.innerHTML = "";
@@ -296,7 +442,7 @@
         } else if (userAns === cIdx && cIdx !== q.answer) {
           btn.classList.add("is-wrong");
         }
-        if (state.submitted || (state.mode === "practice" && userAns !== undefined)) {
+        if (s.submitted || (s.mode === "practice" && userAns !== undefined)) {
           btn.disabled = true;
         }
       } else if (userAns === cIdx) {
@@ -342,7 +488,9 @@
   }
 
   function renderResults() {
-    if (!state.submitted) {
+    const s = state();
+    const questions = activeQuestions();
+    if (!s.submitted) {
       el.resultsPanel.classList.add("hidden");
       return;
     }
@@ -353,8 +501,8 @@
     let wrong = 0;
     let unanswered = 0;
 
-    for (const q of ALL_QUESTIONS) {
-      const a = state.answers[q.id];
+    for (const q of questions) {
+      const a = s.answers[q.id];
       if (a === undefined) {
         unanswered++;
       } else if (a === q.answer) {
@@ -364,7 +512,7 @@
       }
     }
 
-    const total = ALL_QUESTIONS.length;
+    const total = questions.length;
     const pct = total ? ((correct / total) * 100).toFixed(1) : "0.0";
     const pctNum = Number(pct);
 
@@ -374,23 +522,28 @@
     else if (pctNum >= 65) gradeText = "ระดับผ่านเกณฑ์มาตรฐาน (Pass)";
     else if (pctNum >= 50) gradeText = "ระดับพอใช้ (ควรทบทวนจุดอ่อน)";
 
+    el.resultSetBadge.textContent = `ผลการประเมินผลสัมฤทธิ์ · ${activeSet().shortTitle}`;
+    el.resultHeading.textContent = `สรุปผลคะแนน ${activeSet().subtitle.split(" (")[0]}`;
     el.scoreBig.textContent = `${correct} / ${total}`;
     el.scorePct.textContent = `${pct}%`;
     el.scoreGrade.textContent = gradeText;
     el.statCorrect.textContent = `${correct} ข้อ`;
     el.statWrong.textContent = `${wrong} ข้อ`;
     el.statUnanswered.textContent = `${unanswered} ข้อ`;
-    el.statTime.textContent = formatTime(state.elapsedSeconds);
+    el.statTime.textContent = formatTime(s.elapsedSeconds);
     el.resultSubtitle.textContent =
       wrong === 0 && unanswered === 0
-        ? "ยอดเยี่ยมมาก! คุณตอบถูกต้องครบทั้ง 90 ข้อ"
+        ? `ยอดเยี่ยมมาก! คุณตอบถูกต้องครบทั้ง ${total} ข้อ`
         : "ตรวจสอบคะแนนรายบทด้านล่างเพื่อทบทวนเฉพาะจุดที่ยังพลาด";
+
+    el.btnReviewWrong.classList.toggle("hidden", wrong === 0);
 
     el.breakdownBars.innerHTML = "";
     for (const ch of CHAPTER_META) {
-      const chItems = ALL_QUESTIONS.filter((q) => q.chapter === ch.id);
-      const chCorrect = chItems.filter((q) => state.answers[q.id] === q.answer).length;
-      const chPct = chItems.length ? Math.round((chCorrect / chItems.length) * 100) : 0;
+      const chItems = questions.filter((q) => q.chapter === ch.id);
+      if (chItems.length === 0) continue;
+      const chCorrect = chItems.filter((q) => s.answers[q.id] === q.answer).length;
+      const chPct = Math.round((chCorrect / chItems.length) * 100);
 
       const wrap = document.createElement("div");
       wrap.className = "breakdown-item";
@@ -423,6 +576,8 @@
 
   function renderAll() {
     applyTheme();
+    applySetHeaderUI();
+    renderChapterOptions();
     applyModeUI();
     updateStats();
     const filtered = getFilteredQuestions();
@@ -432,21 +587,23 @@
   }
 
   function selectAnswer(qId, choiceIdx) {
-    if (state.submitted) return;
-    if (state.mode === "practice" && state.answers[qId] !== undefined) return;
-    state.answers[qId] = choiceIdx;
+    const s = state();
+    if (s.submitted) return;
+    if (s.mode === "practice" && s.answers[qId] !== undefined) return;
+    s.answers[qId] = choiceIdx;
     saveState();
     renderAll();
   }
 
   function navigateStep(delta) {
+    const s = state();
     const filtered = getFilteredQuestions();
-    const idx = filtered.findIndex((q) => q.id === state.currentQId);
+    const idx = filtered.findIndex((q) => q.id === s.currentQId);
     if (idx === -1) return;
     const nextIdx = idx + delta;
     if (nextIdx >= 0 && nextIdx < filtered.length) {
       tempRevealId = null;
-      state.currentQId = filtered[nextIdx].id;
+      s.currentQId = filtered[nextIdx].id;
       saveState();
       renderAll();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -454,13 +611,14 @@
   }
 
   function toggleFlagCurrent() {
+    const s = state();
     const filtered = getFilteredQuestions();
     const q = ensureValidCurrent(filtered);
     if (!q) return;
-    if (state.flagged[q.id]) {
-      delete state.flagged[q.id];
+    if (s.flagged[q.id]) {
+      delete s.flagged[q.id];
     } else {
-      state.flagged[q.id] = true;
+      s.flagged[q.id] = true;
     }
     saveState();
     renderAll();
@@ -477,28 +635,40 @@
 
   function startTimer() {
     if (timerHandle) clearInterval(timerHandle);
-    el.timerDisplay.textContent = formatTime(state.elapsedSeconds);
+    el.timerDisplay.textContent = formatTime(state().elapsedSeconds);
     timerHandle = setInterval(() => {
-      if (state.timerRunning && !state.submitted) {
-        state.elapsedSeconds += 1;
-        el.timerDisplay.textContent = formatTime(state.elapsedSeconds);
-        if (state.elapsedSeconds % 10 === 0) saveState();
+      const s = state();
+      if (appState.timerRunning && !s.submitted) {
+        s.elapsedSeconds += 1;
+        el.timerDisplay.textContent = formatTime(s.elapsedSeconds);
+        if (s.elapsedSeconds % 10 === 0) saveState();
       }
     }, 1000);
   }
 
+  function switchExamSet(newSetId) {
+    if (!EXAM_SETS[newSetId] || newSetId === appState.activeSetId) return;
+    tempRevealId = null;
+    appState.activeSetId = newSetId;
+    saveState();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function openSubmitModal() {
-    const total = ALL_QUESTIONS.length;
-    const answered = Object.keys(state.answers).length;
-    const flagged = Object.keys(state.flagged).length;
+    const s = state();
+    if (s.submitted) return;
+    const total = activeQuestions().length;
+    const answered = Object.keys(s.answers).length;
+    const flagged = Object.keys(s.flagged).length;
     const remaining = total - answered;
-    el.modalSummary.textContent = `คุณตอบไปแล้ว ${answered} จาก ${total} ข้อ (คงเหลือ ${remaining} ข้อ, ปักธงทบทวน ${flagged} ข้อ) ต้องการส่งข้อสอบเพื่อคำนวณผลคะแนนและเปิดเฉลยทั้งหมดหรือไม่?`;
+    el.modalSummary.textContent = `${activeSet().shortTitle}: คุณตอบไปแล้ว ${answered} จาก ${total} ข้อ (คงเหลือ ${remaining} ข้อ, ปักธงทบทวน ${flagged} ข้อ) ต้องการส่งข้อสอบเพื่อคำนวณผลคะแนนและเปิดเฉลยทั้งหมดหรือไม่?`;
     el.submitModal.classList.remove("hidden");
   }
 
   function confirmSubmit() {
-    state.submitted = true;
-    state.timerRunning = false;
+    const s = state();
+    s.submitted = true;
     el.submitModal.classList.add("hidden");
     el.sidebarPanel.classList.remove("open");
     saveState();
@@ -507,18 +677,12 @@
   }
 
   function resetAll() {
-    if (!window.confirm("ต้องการล้างคำตอบ เวลา และธงทบทวนทั้งหมดเพื่อเริ่มทำใหม่ใช่หรือไม่?")) {
+    if (!window.confirm(`ต้องการล้างคำตอบ เวลา และธงทบทวนของ "${activeSet().shortTitle}" เพื่อเริ่มทำใหม่ใช่หรือไม่?`)) {
       return;
     }
-    state.answers = {};
-    state.flagged = {};
-    state.submitted = false;
-    state.onlyFlagged = false;
-    state.onlyWrong = false;
-    state.elapsedSeconds = 0;
-    state.timerRunning = true;
-    state.currentQId = ALL_QUESTIONS.length ? ALL_QUESTIONS[0].id : 1;
+    appState.sets[appState.activeSetId] = createEmptySetState(activeQuestions());
     tempRevealId = null;
+    appState.timerRunning = true;
     el.timerBox.classList.remove("paused");
     el.btnTimerToggle.textContent = "⏸";
     saveState();
@@ -526,58 +690,68 @@
   }
 
   function bindEvents() {
+    el.setTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const setId = tab.getAttribute("data-set");
+        switchExamSet(setId);
+      });
+    });
+
     el.btnModePractice.addEventListener("click", () => {
-      state.mode = "practice";
+      state().mode = "practice";
       tempRevealId = null;
       saveState();
       renderAll();
     });
 
     el.btnModeExam.addEventListener("click", () => {
-      state.mode = "exam";
+      state().mode = "exam";
       tempRevealId = null;
       saveState();
       renderAll();
     });
 
     el.btnTheme.addEventListener("click", () => {
-      state.theme = state.theme === "dark" ? "light" : "dark";
+      appState.theme = appState.theme === "dark" ? "light" : "dark";
       saveState();
       applyTheme();
     });
 
     el.btnTimerToggle.addEventListener("click", () => {
-      state.timerRunning = !state.timerRunning;
-      el.timerBox.classList.toggle("paused", !state.timerRunning);
-      el.btnTimerToggle.textContent = state.timerRunning ? "⏸" : "▶";
+      appState.timerRunning = !appState.timerRunning;
+      el.timerBox.classList.toggle("paused", !appState.timerRunning);
+      el.btnTimerToggle.textContent = appState.timerRunning ? "⏸" : "▶";
     });
 
     el.btnMapMobile.addEventListener("click", () => el.sidebarPanel.classList.add("open"));
     el.btnCloseSidebar.addEventListener("click", () => el.sidebarPanel.classList.remove("open"));
 
     el.chapterFilter.addEventListener("change", (e) => {
-      state.chapterFilter = e.target.value;
+      state().chapterFilter = e.target.value;
       tempRevealId = null;
       saveState();
       renderAll();
     });
 
     el.btnOnlyFlagged.addEventListener("click", () => {
-      state.onlyFlagged = !state.onlyFlagged;
-      if (state.onlyFlagged) state.onlyWrong = false;
+      const s = state();
+      s.onlyFlagged = !s.onlyFlagged;
+      if (s.onlyFlagged) s.onlyWrong = false;
       renderAll();
     });
 
     el.btnOnlyWrong.addEventListener("click", () => {
-      state.onlyWrong = !state.onlyWrong;
-      if (state.onlyWrong) state.onlyFlagged = false;
+      const s = state();
+      s.onlyWrong = !s.onlyWrong;
+      if (s.onlyWrong) s.onlyFlagged = false;
       renderAll();
     });
 
     el.btnShuffle.addEventListener("click", () => {
-      state.shuffled = !state.shuffled;
-      if (state.shuffled) {
-        state.shuffleSeedOrder = shuffleArray(ALL_QUESTIONS.map((q) => q.id));
+      const s = state();
+      s.shuffled = !s.shuffled;
+      if (s.shuffled) {
+        s.shuffleSeedOrder = shuffleArray(activeQuestions().map((q) => q.id));
       }
       renderAll();
     });
@@ -587,7 +761,7 @@
     el.btnNext.addEventListener("click", () => navigateStep(1));
 
     el.btnRevealOne.addEventListener("click", () => {
-      tempRevealId = state.currentQId;
+      tempRevealId = state().currentQId;
       renderAll();
     });
 
@@ -597,21 +771,23 @@
     el.btnResetExam.addEventListener("click", resetAll);
 
     el.btnReviewAll.addEventListener("click", () => {
-      state.onlyFlagged = false;
-      state.onlyWrong = false;
-      state.chapterFilter = "all";
+      const s = state();
+      s.onlyFlagged = false;
+      s.onlyWrong = false;
+      s.chapterFilter = "all";
       const filtered = getFilteredQuestions();
-      if (filtered.length) state.currentQId = filtered[0].id;
+      if (filtered.length) s.currentQId = filtered[0].id;
       renderAll();
       el.questionCard.scrollIntoView({ behavior: "smooth" });
     });
 
     el.btnReviewWrong.addEventListener("click", () => {
-      state.onlyWrong = true;
-      state.onlyFlagged = false;
-      state.chapterFilter = "all";
+      const s = state();
+      s.onlyWrong = true;
+      s.onlyFlagged = false;
+      s.chapterFilter = "all";
       const filtered = getFilteredQuestions();
-      if (filtered.length) state.currentQId = filtered[0].id;
+      if (filtered.length) s.currentQId = filtered[0].id;
       renderAll();
       el.questionCard.scrollIntoView({ behavior: "smooth" });
     });

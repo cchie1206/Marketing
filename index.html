@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>แบบทดสอบกลยุทธ์การตลาดขั้นสูง 90 ข้อ (บทที่ 7–12)</title>
-  <meta name="description" content="แบบทดสอบวิชาการตลาดขั้นสูง 90 ข้อ 5 ตัวเลือก พร้อมเหตุการณ์สมมติและการประยุกต์เชิงกลยุทธ์ ครอบคลุมบทที่ 7–12 และกรณีศึกษาบูรณาการ" />
+  <title>คลังแบบทดสอบกลยุทธ์การตลาด 3 ชุด 270 ข้อ (บทที่ 7–12)</title>
+  <meta name="description" content="คลังแบบทดสอบวิชาการตลาด 3 ชุด รวม 270 ข้อ 5 ตัวเลือก: ชุดที่ 1 เหตุการณ์สมมติ, ชุดที่ 2 ข้อสอบประยุกต์ขั้นสูง, ชุดที่ 3 ข้อสอบเน้นความจำและนิยาม (บทที่ 7–12)" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,10 +14,10 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-badge">90 ข้อ</div>
+        <div class="brand-badge" id="brandBadge">270 ข้อ · 3 ชุด</div>
         <div class="brand-text">
-          <h1>คลังข้อสอบกลยุทธ์การตลาดขั้นสูง</h1>
-          <p>บทที่ 7–12 &amp; บูรณาการกรณีศึกษา · 5 ตัวเลือก · ประยุกต์เหตุการณ์สมมติ</p>
+          <h1>คลังข้อสอบกลยุทธ์การตลาด (บทที่ 7–12)</h1>
+          <p id="activeSetSubtitle">ชุดที่ 1 : กลยุทธ์หลักและเหตุการณ์สมมติ (90 ข้อ · 5 ตัวเลือก)</p>
         </div>
       </div>
 
@@ -31,7 +31,7 @@
           </button>
         </div>
 
-        <div class="timer-pill" id="timerBox" title="ตัวจับเวลา">
+        <div class="timer-pill" id="timerBox" title="ตัวจับเวลาของชุดข้อสอบปัจจุบัน">
           <span class="timer-dot"></span>
           <span id="timerDisplay">00:00</span>
           <button type="button" id="btnTimerToggle" class="icon-mini" aria-label="หยุดหรือเริ่มเวลา" title="หยุด/เริ่มเวลา">⏸</button>
@@ -46,6 +46,24 @@
         </button>
       </div>
     </div>
+
+    <!-- Exam Set Switcher Strip -->
+    <div class="set-bar">
+      <div class="set-bar-inner" role="tablist" aria-label="เลือกชุดข้อสอบ">
+        <button type="button" class="set-tab active" data-set="set1" role="tab" aria-selected="true">
+          <span class="set-tab-title">ชุดที่ 1 : เหตุการณ์สมมติ</span>
+          <span class="set-tab-meta" id="metaSet1">0/90 ข้อ · วิเคราะห์เชิงลึก</span>
+        </button>
+        <button type="button" class="set-tab" data-set="set2" role="tab" aria-selected="false">
+          <span class="set-tab-title">ชุดที่ 2 : ข้อสอบประยุกต์ขั้นสูง</span>
+          <span class="set-tab-meta" id="metaSet2">0/90 ข้อ · ตัดสินใจผู้บริหาร</span>
+        </button>
+        <button type="button" class="set-tab" data-set="set3" role="tab" aria-selected="false">
+          <span class="set-tab-title">ชุดที่ 3 : เน้นความจำและนิยาม</span>
+          <span class="set-tab-meta" id="metaSet3">0/90 ข้อ · แม่นยำทุกสูตรและทฤษฎี</span>
+        </button>
+      </div>
+    </div>
   </header>
 
   <main class="app-layout">
@@ -53,7 +71,7 @@
     <aside class="sidebar" id="sidebarPanel" aria-label="ตัวกรองและแผนผังข้อสอบ">
       <div class="sidebar-header">
         <div>
-          <h2>แผนผังข้อสอบ</h2>
+          <h2 id="sidebarSetTitle">แผนผังข้อสอบ (ชุดที่ 1)</h2>
           <p class="muted" id="statsLine">ตอบแล้ว 0 / 90 ข้อ</p>
         </div>
         <button type="button" id="btnCloseSidebar" class="btn-ghost mobile-only" aria-label="ปิดแผนผัง">✕</button>
@@ -65,16 +83,7 @@
 
       <div class="filter-section">
         <label for="chapterFilter" class="filter-label">เลือกหมวดบทเรียน</label>
-        <select id="chapterFilter" class="select-input">
-          <option value="all">ทั้งหมด (90 ข้อ)</option>
-          <option value="ch7">บทที่ 7 : กลยุทธ์ผลิตภัณฑ์ (13 ข้อ)</option>
-          <option value="ch8">บทที่ 8 : ผลิตภัณฑ์ บริการ &amp; ตราสินค้า (14 ข้อ)</option>
-          <option value="ch9">บทที่ 9 : กลยุทธ์ด้านราคา (15 ข้อ)</option>
-          <option value="ch10">บทที่ 10 : ช่องทางการจัดจำหน่าย (13 ข้อ)</option>
-          <option value="ch11">บทที่ 11 : การส่งเสริมการตลาด (15 ข้อ)</option>
-          <option value="ch12">บทที่ 12 : การปฏิบัติและควบคุม (13 ข้อ)</option>
-          <option value="integrated">ส่วนที่ 7 : บูรณาการข้ามบท (7 ข้อ)</option>
-        </select>
+        <select id="chapterFilter" class="select-input"></select>
 
         <div class="quick-actions-row">
           <button type="button" id="btnOnlyFlagged" class="chip-btn">🚩 ปักธง (<span id="flagCount">0</span>)</button>
@@ -98,7 +107,7 @@
           ส่งข้อสอบและสรุปผลคะแนน
         </button>
         <button type="button" id="btnResetExam" class="btn-danger-outline full-width">
-          ล้างคำตอบเริ่มทำใหม่
+          ล้างคำตอบชุดนี้เริ่มทำใหม่
         </button>
       </div>
     </aside>
@@ -109,8 +118,8 @@
       <section id="resultsPanel" class="results-card hidden" aria-live="polite">
         <div class="results-top">
           <div>
-            <span class="pill-badge gold">ผลการประเมินผลสัมฤทธิ์</span>
-            <h2>สรุปผลคะแนนแบบทดสอบกลยุทธ์การตลาด</h2>
+            <span class="pill-badge gold" id="resultSetBadge">ผลการประเมินผลสัมฤทธิ์</span>
+            <h2 id="resultHeading">สรุปผลคะแนนแบบทดสอบกลยุทธ์การตลาด</h2>
             <p class="muted" id="resultSubtitle">ประเมินครบถ้วนทุกหมวดบทเรียน</p>
           </div>
           <div class="score-ring-box">
@@ -164,9 +173,9 @@
           </button>
         </div>
 
-        <div class="topic-line" id="qTopic">หัวข้อ: -</div>
+        <div class="topic-line" id="qTopic">ประเด็นทดสอบ: -</div>
 
-        <div class="scenario-box">
+        <div class="scenario-box" id="scenarioBox">
           <div class="scenario-label">เหตุการณ์สมมติ (Case Scenario)</div>
           <div class="scenario-body" id="qScenario"></div>
         </div>
@@ -209,6 +218,8 @@
   </div>
 
   <script src="questions.js"></script>
+  <script src="questions_set2.js"></script>
+  <script src="questions_set3.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
