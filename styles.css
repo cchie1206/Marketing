@@ -169,13 +169,62 @@ body {
   background: var(--accent);
 }
 
+.timer-pill.warning {
+  border-color: rgba(245, 185, 66, 0.7);
+}
+
+.timer-pill.warning #timerDisplay {
+  color: var(--accent-strong);
+}
+
+.timer-pill.expired {
+  border-color: rgba(248, 113, 113, 0.75);
+  background: var(--red-soft);
+}
+
+.timer-pill.expired .timer-dot {
+  background: var(--red);
+}
+
+.timer-pill.expired #timerDisplay {
+  color: var(--red);
+}
+
+.timer-ctrl-btn {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.timer-ctrl-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.timer-ctrl-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .icon-mini {
   background: transparent;
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 0.85rem;
-  padding: 0 2px;
+  font-size: 0.92rem;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.icon-mini:hover {
+  color: var(--accent);
+  background: var(--surface-3);
 }
 
 /* Set Switcher Bar */

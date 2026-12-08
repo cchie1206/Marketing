@@ -3,6 +3,7 @@
 
   const STORAGE_KEY_V2 = "utcc_mkt_exam_v2";
   const LEGACY_STORAGE_KEY = "utcc_mkt_exam_v1";
+  const COUNTDOWN_SECONDS = 3 * 3600; // 3 hours countdown
   const THAI_LETTERS = ["ก", "ข", "ค", "ง", "จ"];
 
   const CHAPTER_META = [
@@ -51,14 +52,14 @@
       answers: {},
       flagged: {},
       submitted: false,
-      elapsedSeconds: 0
+      remainingSeconds: COUNTDOWN_SECONDS
     };
   }
 
   const appState = {
     activeSetId: "set1",
     theme: "dark",
-    timerRunning: true,
+    timerRunning: false,
     sets: {
       set1: createEmptySetState(EXAM_SETS.set1.questions),
       set2: createEmptySetState(EXAM_SETS.set2.questions),
@@ -78,6 +79,7 @@
     timerBox: document.getElementById("timerBox"),
     timerDisplay: document.getElementById("timerDisplay"),
     btnTimerToggle: document.getElementById("btnTimerToggle"),
+    btnTimerReset: document.getElementById("btnTimerReset"),
     btnTheme: document.getElementById("btnTheme"),
     btnMapMobile: document.getElementById("btnMapMobile"),
     mobileProgress: document.getElementById("mobileProgress"),
@@ -154,7 +156,9 @@
     if (saved.answers && typeof saved.answers === "object") target.answers = saved.answers;
     if (saved.flagged && typeof saved.flagged === "object") target.flagged = saved.flagged;
     if (typeof saved.submitted === "boolean") target.submitted = saved.submitted;
-    if (typeof saved.elapsedSeconds === "number") target.elapsedSeconds = saved.elapsedSeconds;
+    if (typeof saved.remainingSeconds === "number" && saved.remainingSeconds >= 0) {
+      target.remainingSeconds = Math.min(COUNTDOWN_SECONDS, Math.floor(saved.remainingSeconds));
+    }
   }
 
   function loadState() {
@@ -209,9 +213,11 @@
   }
 
   function formatTime(sec) {
-    const mins = Math.floor(sec / 60);
-    const secs = sec % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    const safeSec = Math.max(0, Math.floor(sec));
+    const hrs = Math.floor(safeSec / 3600);
+    const mins = Math.floor((safeSec % 3600) / 60);
+    const secs = safeSec % 60;
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
   function renderParagraphs(container, text) {
@@ -319,12 +325,32 @@
     updateSetBadge("set3", el.metaSet3);
   }
 
+  function updateTimerUI() {
+    const s = state();
+    const isRunning = appState.timerRunning && !s.submitted && s.remainingSeconds > 0;
+    el.timerDisplay.textContent = formatTime(s.remainingSeconds);
+    el.timerBox.classList.toggle("paused", !isRunning);
+    el.timerBox.classList.toggle("warning", s.remainingSeconds > 0 && s.remainingSeconds <= 600);
+    el.timerBox.classList.toggle("expired", s.remainingSeconds === 0);
+
+    if (s.submitted) {
+      el.btnTimerToggle.textContent = "จบสอบ";
+      el.btnTimerToggle.disabled = true;
+    } else if (s.remainingSeconds === 0) {
+      el.btnTimerToggle.textContent = "หมดเวลา";
+      el.btnTimerToggle.disabled = true;
+    } else {
+      el.btnTimerToggle.disabled = false;
+      el.btnTimerToggle.textContent = isRunning ? "⏸ หยุด" : "▶ เริ่ม";
+    }
+  }
+
   function applyModeUI() {
     const s = state();
     el.btnModePractice.classList.toggle("active", s.mode === "practice");
     el.btnModeExam.classList.toggle("active", s.mode === "exam");
     el.btnRevealOne.classList.toggle("hidden", s.mode !== "exam" || s.submitted);
-    el.timerDisplay.textContent = formatTime(s.elapsedSeconds);
+    updateTimerUI();
   }
 
   function updateStats() {
@@ -530,7 +556,7 @@
     el.statCorrect.textContent = `${correct} ข้อ`;
     el.statWrong.textContent = `${wrong} ข้อ`;
     el.statUnanswered.textContent = `${unanswered} ข้อ`;
-    el.statTime.textContent = formatTime(s.elapsedSeconds);
+    el.statTime.textContent = formatTime(Math.max(0, COUNTDOWN_SECONDS - s.remainingSeconds));
     el.resultSubtitle.textContent =
       wrong === 0 && unanswered === 0
         ? `ยอดเยี่ยมมาก! คุณตอบถูกต้องครบทั้ง ${total} ข้อ`
@@ -635,13 +661,19 @@
 
   function startTimer() {
     if (timerHandle) clearInterval(timerHandle);
-    el.timerDisplay.textContent = formatTime(state().elapsedSeconds);
+    updateTimerUI();
     timerHandle = setInterval(() => {
       const s = state();
-      if (appState.timerRunning && !s.submitted) {
-        s.elapsedSeconds += 1;
-        el.timerDisplay.textContent = formatTime(s.elapsedSeconds);
-        if (s.elapsedSeconds % 10 === 0) saveState();
+      if (appState.timerRunning && !s.submitted && s.remainingSeconds > 0) {
+        s.remainingSeconds -= 1;
+        updateTimerUI();
+        if (s.remainingSeconds % 10 === 0) saveState();
+        if (s.remainingSeconds === 0) {
+          appState.timerRunning = false;
+          saveState();
+          updateTimerUI();
+          openSubmitModal(true);
+        }
       }
     }, 1000);
   }
@@ -649,26 +681,29 @@
   function switchExamSet(newSetId) {
     if (!EXAM_SETS[newSetId] || newSetId === appState.activeSetId) return;
     tempRevealId = null;
+    appState.timerRunning = false;
     appState.activeSetId = newSetId;
     saveState();
     renderAll();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function openSubmitModal() {
+  function openSubmitModal(isTimeout) {
     const s = state();
     if (s.submitted) return;
     const total = activeQuestions().length;
     const answered = Object.keys(s.answers).length;
     const flagged = Object.keys(s.flagged).length;
     const remaining = total - answered;
-    el.modalSummary.textContent = `${activeSet().shortTitle}: คุณตอบไปแล้ว ${answered} จาก ${total} ข้อ (คงเหลือ ${remaining} ข้อ, ปักธงทบทวน ${flagged} ข้อ) ต้องการส่งข้อสอบเพื่อคำนวณผลคะแนนและเปิดเฉลยทั้งหมดหรือไม่?`;
+    const prefix = isTimeout === true ? "⏰ หมดเวลาทำข้อสอบ 3 ชั่วโมงแล้ว! " : "";
+    el.modalSummary.textContent = `${prefix}${activeSet().shortTitle}: คุณตอบไปแล้ว ${answered} จาก ${total} ข้อ (คงเหลือ ${remaining} ข้อ, ปักธงทบทวน ${flagged} ข้อ) ต้องการส่งข้อสอบเพื่อคำนวณผลคะแนนและเปิดเฉลยทั้งหมดหรือไม่?`;
     el.submitModal.classList.remove("hidden");
   }
 
   function confirmSubmit() {
     const s = state();
     s.submitted = true;
+    appState.timerRunning = false;
     el.submitModal.classList.add("hidden");
     el.sidebarPanel.classList.remove("open");
     saveState();
@@ -682,9 +717,7 @@
     }
     appState.sets[appState.activeSetId] = createEmptySetState(activeQuestions());
     tempRevealId = null;
-    appState.timerRunning = true;
-    el.timerBox.classList.remove("paused");
-    el.btnTimerToggle.textContent = "⏸";
+    appState.timerRunning = false;
     saveState();
     renderAll();
   }
@@ -718,9 +751,22 @@
     });
 
     el.btnTimerToggle.addEventListener("click", () => {
+      const s = state();
+      if (s.submitted || s.remainingSeconds === 0) return;
       appState.timerRunning = !appState.timerRunning;
-      el.timerBox.classList.toggle("paused", !appState.timerRunning);
-      el.btnTimerToggle.textContent = appState.timerRunning ? "⏸" : "▶";
+      updateTimerUI();
+    });
+
+    el.btnTimerReset.addEventListener("click", () => {
+      const s = state();
+      if (s.submitted) return;
+      if (s.remainingSeconds < COUNTDOWN_SECONDS && !window.confirm("ต้องการรีเซ็ตเวลานับถอยหลังกลับเป็น 03:00:00 ใช่หรือไม่?")) {
+        return;
+      }
+      s.remainingSeconds = COUNTDOWN_SECONDS;
+      appState.timerRunning = false;
+      saveState();
+      updateTimerUI();
     });
 
     el.btnMapMobile.addEventListener("click", () => el.sidebarPanel.classList.add("open"));
@@ -765,7 +811,7 @@
       renderAll();
     });
 
-    el.btnSubmitExam.addEventListener("click", openSubmitModal);
+    el.btnSubmitExam.addEventListener("click", () => openSubmitModal(false));
     el.btnCancelSubmit.addEventListener("click", () => el.submitModal.classList.add("hidden"));
     el.btnConfirmSubmit.addEventListener("click", confirmSubmit);
     el.btnResetExam.addEventListener("click", resetAll);
