@@ -37,6 +37,13 @@
       subtitle: "ชุดที่ 3 : ข้อสอบเน้นความจำ นิยาม และสูตรทฤษฎีแม่นยำ (90 ข้อ · 5 ตัวเลือก)",
       metaSuffix: "แม่นยำทุกสูตรและทฤษฎี",
       questions: Array.isArray(window.EXAM_QUESTIONS_SET3) ? window.EXAM_QUESTIONS_SET3 : []
+    },
+    set4: {
+      id: "set4",
+      shortTitle: "ชุดที่ 4",
+      subtitle: "ชุดที่ 4 : แนวควิซประยุกต์กระชับ (กรณีสั้น 2–3 ประโยคและคำนวณ · 90 ข้อ)",
+      metaSuffix: "กรณีสั้น 2–3 ประโยค",
+      questions: Array.isArray(window.EXAM_QUESTIONS_SET4) ? window.EXAM_QUESTIONS_SET4 : []
     }
   };
 
@@ -63,7 +70,8 @@
     sets: {
       set1: createEmptySetState(EXAM_SETS.set1.questions),
       set2: createEmptySetState(EXAM_SETS.set2.questions),
-      set3: createEmptySetState(EXAM_SETS.set3.questions)
+      set3: createEmptySetState(EXAM_SETS.set3.questions),
+      set4: createEmptySetState(EXAM_SETS.set4.questions)
     }
   };
 
@@ -73,6 +81,7 @@
     metaSet1: document.getElementById("metaSet1"),
     metaSet2: document.getElementById("metaSet2"),
     metaSet3: document.getElementById("metaSet3"),
+    metaSet4: document.getElementById("metaSet4"),
     sidebarSetTitle: document.getElementById("sidebarSetTitle"),
     btnModePractice: document.getElementById("btnModePractice"),
     btnModeExam: document.getElementById("btnModeExam"),
@@ -323,6 +332,7 @@
     updateSetBadge("set1", el.metaSet1);
     updateSetBadge("set2", el.metaSet2);
     updateSetBadge("set3", el.metaSet3);
+    updateSetBadge("set4", el.metaSet4);
   }
 
   function updateTimerUI() {
