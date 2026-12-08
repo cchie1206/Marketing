@@ -26,8 +26,8 @@
     set2: {
       id: "set2",
       shortTitle: "ชุดที่ 2",
-      subtitle: "ชุดที่ 2 : ข้อสอบประยุกต์ขั้นสูงและการตัดสินใจผู้บริหาร (90 ข้อ · 5 ตัวเลือก)",
-      metaSuffix: "ตัดสินใจผู้บริหาร",
+      subtitle: "ชุดที่ 2 : แนวข้อสอบปลายภาคระดับมหาวิทยาลัย ชั้นปริญญาตรี (90 ข้อ · 5 ตัวเลือก)",
+      metaSuffix: "ประยุกต์ระดับปริญญาตรี",
       questions: Array.isArray(window.EXAM_QUESTIONS_SET2) ? window.EXAM_QUESTIONS_SET2 : []
     },
     set3: {
