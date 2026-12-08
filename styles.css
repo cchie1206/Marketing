@@ -642,6 +642,12 @@ button {
   backdrop-filter: blur(2px);
 }
 
+@media (min-width: 981px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
+}
+
 .flag-btn {
   background: var(--surface-2);
   color: var(--text-muted);
@@ -1145,7 +1151,7 @@ button {
 
   .topbar-controls {
     width: 100%;
-    gap: 8px;
+    gap: 6px;
   }
 
   .mode-switch {
@@ -1163,16 +1169,24 @@ button {
   .timer-pill {
     flex: 1 1 auto;
     justify-content: space-between;
-    padding: 5px 10px;
-    font-size: 0.85rem;
-    gap: 6px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    gap: 4px;
+    min-height: 38px;
+  }
+
+  .timer-ctrl-btn {
+    padding: 3px 7px;
+    font-size: 0.74rem;
+    min-height: 30px;
   }
 
   #btnTheme,
   #btnMapMobile {
-    padding: 7px 10px;
-    font-size: 0.82rem;
-    min-height: 40px;
+    padding: 5px 8px;
+    font-size: 0.76rem;
+    min-height: 38px;
+    white-space: nowrap;
   }
 
   .set-bar-inner {
@@ -1328,6 +1342,12 @@ button {
   background: rgba(0, 0, 0, 0.55);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
+}
+
+@media (min-width: 981px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
 }
 
 .flag-btn {
