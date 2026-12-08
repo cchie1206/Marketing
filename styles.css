@@ -384,6 +384,12 @@ button {
   gap: 14px;
   max-height: calc(100vh - var(--topbar-height, 148px) - 32px);
   max-height: calc(100dvh - var(--topbar-height, 148px) - 32px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sidebar > * {
+  flex-shrink: 0;
 }
 
 .sidebar-header {
@@ -991,6 +997,42 @@ button {
   display: none;
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .topbar {
+    position: relative;
+  }
+
+  .sidebar {
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+  }
+
+  .select-input {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+
+  .choice-btn {
+    min-height: 48px;
+  }
+
+  .chip-btn,
+  .flag-btn,
+  .mode-btn,
+  .timer-ctrl-btn {
+    min-height: 40px;
+  }
+
+  .q-dot {
+    height: 38px;
+  }
+
+  .shortcut-hint {
+    display: none;
+  }
+}
+
 @media (hover: none) {
   .choice-btn:hover:not(:disabled),
   .set-tab:hover,
@@ -1013,11 +1055,61 @@ button {
   }
 }
 
-/* iPad Landscape (981px – 1180px): keep 4 single-row tabs & give question card room */
+/* iPad Landscape & Small Laptops (981px – 1180px): compact single-row topbar, non-sticky bar so full screen height is usable */
 @media (max-width: 1180px) {
+  .topbar {
+    position: relative;
+  }
+
   .topbar-inner {
     padding: 10px 16px;
-    gap: 12px;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    padding: 6px 10px;
+    font-size: 0.84rem;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-text h1 {
+    font-size: 0.94rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-text p {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-controls {
+    flex-shrink: 0;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .mode-btn {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+  }
+
+  .timer-pill {
+    padding: 5px 9px;
+    font-size: 0.82rem;
+    gap: 6px;
   }
 
   .set-bar-inner {
@@ -1038,16 +1130,49 @@ button {
   }
 
   .app-layout {
-    grid-template-columns: 270px 1fr;
+    grid-template-columns: 265px 1fr;
     gap: 16px;
-    padding: 16px;
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .sidebar {
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+    padding: 14px;
+  }
+
+  .question-card,
+  .results-card {
+    padding: 22px;
   }
 }
 
-/* iPad Portrait & Mobile (<= 980px): non-sticky header, 2x2 tabs, touch slide-over drawer */
+/* iPad Portrait & Mobile (<= 980px): 2-row compact topbar, 2x2 tabs, slide-over touch drawer */
 @media (max-width: 980px) {
   .topbar {
     position: relative;
+  }
+
+  .topbar-inner {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .brand {
+    width: 100%;
+  }
+
+  .brand-text h1,
+  .brand-text p {
+    white-space: normal;
+  }
+
+  .topbar-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
 
   .set-bar-inner {
@@ -1059,6 +1184,12 @@ button {
   .app-layout {
     grid-template-columns: 1fr;
     padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .workspace {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
   }
 
   .mobile-only {
@@ -1076,7 +1207,7 @@ button {
   .flag-btn,
   .mode-btn,
   .timer-ctrl-btn {
-    min-height: 38px;
+    min-height: 40px;
   }
 
   .sidebar {
@@ -1095,16 +1226,16 @@ button {
     padding: calc(16px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    visibility: hidden;
+    pointer-events: none;
     transform: translateX(-105%);
-    transition: transform 0.25s ease;
+    transition: transform 0.25s ease, visibility 0.25s ease;
   }
 
   .sidebar.open {
+    visibility: visible;
+    pointer-events: auto;
     transform: translateX(0);
-  }
-
-  .sidebar > * {
-    flex-shrink: 0;
   }
 
   .question-grid {
@@ -1113,8 +1244,8 @@ button {
   }
 
   .q-dot {
-    height: 40px;
-    font-size: 0.88rem;
+    height: 42px;
+    font-size: 0.9rem;
   }
 
   .results-meta-grid {
