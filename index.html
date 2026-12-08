@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แบบทดสอบกลยุทธ์การตลาดขั้นสูง 90 ข้อ (บทที่ 7–12)</title>
+  <meta name="description" content="แบบทดสอบวิชาการตลาดขั้นสูง 90 ข้อ 5 ตัวเลือก พร้อมเหตุการณ์สมมติและการประยุกต์เชิงกลยุทธ์ ครอบคลุมบทที่ 7–12 และกรณีศึกษาบูรณาการ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">90 ข้อ</div>
+        <div class="brand-text">
+          <h1>คลังข้อสอบกลยุทธ์การตลาดขั้นสูง</h1>
+          <p>บทที่ 7–12 &amp; บูรณาการกรณีศึกษา · 5 ตัวเลือก · ประยุกต์เหตุการณ์สมมติ</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="mode-switch" role="group" aria-label="โหมดการทำข้อสอบ">
+          <button type="button" id="btnModePractice" class="mode-btn active" title="แสดงคำอธิบายทันทีหลังเลือกคำตอบ">
+            โหมดฝึกทำ (เฉลยทันที)
+          </button>
+          <button type="button" id="btnModeExam" class="mode-btn" title="ทำข้อสอบจับเวลาแล้วตรวจคะแนนรวมตอนส่ง">
+            โหมดสอบจริง (จับเวลา)
+          </button>
+        </div>
+
+        <div class="timer-pill" id="timerBox" title="ตัวจับเวลา">
+          <span class="timer-dot"></span>
+          <span id="timerDisplay">00:00</span>
+          <button type="button" id="btnTimerToggle" class="icon-mini" aria-label="หยุดหรือเริ่มเวลา" title="หยุด/เริ่มเวลา">⏸</button>
+        </div>
+
+        <button type="button" id="btnTheme" class="btn-ghost" title="สลับโหมดมืด/สว่าง" aria-label="สลับโหมดสี">
+          ☀️ สว่าง
+        </button>
+
+        <button type="button" id="btnMapMobile" class="btn-ghost mobile-only" aria-label="เปิดแผนผังข้อสอบ">
+          📋 แผนผัง (<span id="mobileProgress">0/90</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <!-- Sidebar Navigator -->
+    <aside class="sidebar" id="sidebarPanel" aria-label="ตัวกรองและแผนผังข้อสอบ">
+      <div class="sidebar-header">
+        <div>
+          <h2>แผนผังข้อสอบ</h2>
+          <p class="muted" id="statsLine">ตอบแล้ว 0 / 90 ข้อ</p>
+        </div>
+        <button type="button" id="btnCloseSidebar" class="btn-ghost mobile-only" aria-label="ปิดแผนผัง">✕</button>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+
+      <div class="filter-section">
+        <label for="chapterFilter" class="filter-label">เลือกหมวดบทเรียน</label>
+        <select id="chapterFilter" class="select-input">
+          <option value="all">ทั้งหมด (90 ข้อ)</option>
+          <option value="ch7">บทที่ 7 : กลยุทธ์ผลิตภัณฑ์ (13 ข้อ)</option>
+          <option value="ch8">บทที่ 8 : ผลิตภัณฑ์ บริการ &amp; ตราสินค้า (14 ข้อ)</option>
+          <option value="ch9">บทที่ 9 : กลยุทธ์ด้านราคา (15 ข้อ)</option>
+          <option value="ch10">บทที่ 10 : ช่องทางการจัดจำหน่าย (13 ข้อ)</option>
+          <option value="ch11">บทที่ 11 : การส่งเสริมการตลาด (15 ข้อ)</option>
+          <option value="ch12">บทที่ 12 : การปฏิบัติและควบคุม (13 ข้อ)</option>
+          <option value="integrated">ส่วนที่ 7 : บูรณาการข้ามบท (7 ข้อ)</option>
+        </select>
+
+        <div class="quick-actions-row">
+          <button type="button" id="btnOnlyFlagged" class="chip-btn">🚩 ปักธง (<span id="flagCount">0</span>)</button>
+          <button type="button" id="btnOnlyWrong" class="chip-btn hidden">❌ เฉพาะข้อผิด</button>
+          <button type="button" id="btnShuffle" class="chip-btn" title="สลับลำดับข้อที่แสดง">🔀 สลับข้อ</button>
+        </div>
+      </div>
+
+      <div class="question-grid" id="questionGrid" role="navigation" aria-label="ข้ามไปยังข้อสอบ"></div>
+
+      <div class="legend">
+        <span><i class="dot dot-current"></i> กำลังทำ</span>
+        <span><i class="dot dot-answered"></i> ตอบแล้ว</span>
+        <span><i class="dot dot-flagged"></i> ปักธง</span>
+        <span><i class="dot dot-correct"></i> ถูก</span>
+        <span><i class="dot dot-wrong"></i> ผิด</span>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="btnSubmitExam" class="btn-primary full-width">
+          ส่งข้อสอบและสรุปผลคะแนน
+        </button>
+        <button type="button" id="btnResetExam" class="btn-danger-outline full-width">
+          ล้างคำตอบเริ่มทำใหม่
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <section class="workspace">
+      <!-- Analytics Dashboard (shown after submission) -->
+      <section id="resultsPanel" class="results-card hidden" aria-live="polite">
+        <div class="results-top">
+          <div>
+            <span class="pill-badge gold">ผลการประเมินผลสัมฤทธิ์</span>
+            <h2>สรุปผลคะแนนแบบทดสอบกลยุทธ์การตลาด</h2>
+            <p class="muted" id="resultSubtitle">ประเมินครบถ้วนทุกหมวดบทเรียน</p>
+          </div>
+          <div class="score-ring-box">
+            <div class="score-big" id="scoreBig">0 / 90</div>
+            <div class="score-pct" id="scorePct">0.0%</div>
+            <div class="score-grade" id="scoreGrade">ระดับผลการประเมิน</div>
+          </div>
+        </div>
+
+        <div class="results-meta-grid">
+          <div class="meta-stat">
+            <span class="meta-label">ตอบถูกทั้งหมด</span>
+            <strong class="meta-val text-green" id="statCorrect">0 ข้อ</strong>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">ตอบผิด</span>
+            <strong class="meta-val text-red" id="statWrong">0 ข้อ</strong>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">ยังไม่ได้ตอบ</span>
+            <strong class="meta-val" id="statUnanswered">0 ข้อ</strong>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">เวลาที่ใช้</span>
+            <strong class="meta-val" id="statTime">00:00</strong>
+          </div>
+        </div>
+
+        <div class="chapter-breakdown">
+          <h3>วิเคราะห์ความเชี่ยวชาญรายบท (Chapter Mastery)</h3>
+          <div id="breakdownBars" class="breakdown-list"></div>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="btnReviewAll" class="btn-secondary">ทบทวนทุกข้อพร้อมเฉลย</button>
+          <button type="button" id="btnReviewWrong" class="btn-primary">ทบทวนเฉพาะข้อที่ตอบผิด</button>
+          <button type="button" id="btnPrint" class="btn-ghost">🖨️ พิมพ์รายงานผล</button>
+        </div>
+      </section>
+
+      <!-- Active Question Card -->
+      <article class="question-card" id="questionCard">
+        <div class="q-meta-bar">
+          <div class="q-meta-left">
+            <span class="q-number" id="qNumber">ข้อที่ 1 / 90</span>
+            <span class="pill-badge" id="qChapter">บทที่ 7</span>
+            <span class="pill-badge diff" id="qDifficulty">สูงมาก</span>
+          </div>
+          <button type="button" id="btnFlag" class="flag-btn" aria-pressed="false">
+            🚩 ปักธงทบทวน
+          </button>
+        </div>
+
+        <div class="topic-line" id="qTopic">หัวข้อ: -</div>
+
+        <div class="scenario-box">
+          <div class="scenario-label">เหตุการณ์สมมติ (Case Scenario)</div>
+          <div class="scenario-body" id="qScenario"></div>
+        </div>
+
+        <h2 class="q-prompt" id="qPrompt"></h2>
+
+        <div class="choices-list" id="choicesList" role="radiogroup" aria-label="ตัวเลือกคำตอบ"></div>
+
+        <div class="q-inline-tools">
+          <button type="button" id="btnRevealOne" class="btn-secondary hidden">
+            💡 ตรวจคำตอบข้อนี้
+          </button>
+          <span class="shortcut-hint">คีย์ลัด: กด 1–5 เลือกข้อ · ← / → เปลี่ยนข้อ · F ปักธง</span>
+        </div>
+
+        <div class="explanation-box hidden" id="explanationBox" aria-live="polite">
+          <div class="explanation-header" id="explanationHeader"></div>
+          <div class="explanation-body" id="explanationBody"></div>
+        </div>
+
+        <footer class="q-nav-footer">
+          <button type="button" id="btnPrev" class="btn-ghost">← ข้อก่อนหน้า</button>
+          <div class="nav-center-info" id="navCenterInfo">1 / 90</div>
+          <button type="button" id="btnNext" class="btn-primary">ข้อถัดไป →</button>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <!-- Submit Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="submitModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle">ยืนยันการส่งข้อสอบ?</h3>
+      <p id="modalSummary"></p>
+      <div class="modal-actions">
+        <button type="button" id="btnCancelSubmit" class="btn-ghost">กลับไปทำต่อ</button>
+        <button type="button" id="btnConfirmSubmit" class="btn-primary">ยืนยันส่งข้อสอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
