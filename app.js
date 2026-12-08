@@ -3,7 +3,6 @@
 
   const STORAGE_KEY_V2 = "utcc_mkt_exam_v2";
   const LEGACY_STORAGE_KEY = "utcc_mkt_exam_v1";
-  const COUNTDOWN_SECONDS = 3 * 3600; // 3 hours countdown
   const THAI_LETTERS = ["ก", "ข", "ค", "ง", "จ"];
 
   const CHAPTER_META = [
@@ -59,7 +58,7 @@
       answers: {},
       flagged: {},
       submitted: false,
-      remainingSeconds: COUNTDOWN_SECONDS
+      elapsedSeconds: 0
     };
   }
 
@@ -165,8 +164,8 @@
     if (saved.answers && typeof saved.answers === "object") target.answers = saved.answers;
     if (saved.flagged && typeof saved.flagged === "object") target.flagged = saved.flagged;
     if (typeof saved.submitted === "boolean") target.submitted = saved.submitted;
-    if (typeof saved.remainingSeconds === "number" && saved.remainingSeconds >= 0) {
-      target.remainingSeconds = Math.min(COUNTDOWN_SECONDS, Math.floor(saved.remainingSeconds));
+    if (typeof saved.elapsedSeconds === "number" && saved.elapsedSeconds >= 0) {
+      target.elapsedSeconds = Math.floor(saved.elapsedSeconds);
     }
   }
 
@@ -337,17 +336,13 @@
 
   function updateTimerUI() {
     const s = state();
-    const isRunning = appState.timerRunning && !s.submitted && s.remainingSeconds > 0;
-    el.timerDisplay.textContent = formatTime(s.remainingSeconds);
+    const isRunning = appState.timerRunning && !s.submitted;
+    el.timerDisplay.textContent = formatTime(s.elapsedSeconds);
     el.timerBox.classList.toggle("paused", !isRunning);
-    el.timerBox.classList.toggle("warning", s.remainingSeconds > 0 && s.remainingSeconds <= 600);
-    el.timerBox.classList.toggle("expired", s.remainingSeconds === 0);
+    el.timerBox.classList.remove("warning", "expired");
 
     if (s.submitted) {
       el.btnTimerToggle.textContent = "จบสอบ";
-      el.btnTimerToggle.disabled = true;
-    } else if (s.remainingSeconds === 0) {
-      el.btnTimerToggle.textContent = "หมดเวลา";
       el.btnTimerToggle.disabled = true;
     } else {
       el.btnTimerToggle.disabled = false;
@@ -566,7 +561,7 @@
     el.statCorrect.textContent = `${correct} ข้อ`;
     el.statWrong.textContent = `${wrong} ข้อ`;
     el.statUnanswered.textContent = `${unanswered} ข้อ`;
-    el.statTime.textContent = formatTime(Math.max(0, COUNTDOWN_SECONDS - s.remainingSeconds));
+    el.statTime.textContent = formatTime(s.elapsedSeconds);
     el.resultSubtitle.textContent =
       wrong === 0 && unanswered === 0
         ? `ยอดเยี่ยมมาก! คุณตอบถูกต้องครบทั้ง ${total} ข้อ`
@@ -674,16 +669,10 @@
     updateTimerUI();
     timerHandle = setInterval(() => {
       const s = state();
-      if (appState.timerRunning && !s.submitted && s.remainingSeconds > 0) {
-        s.remainingSeconds -= 1;
+      if (appState.timerRunning && !s.submitted) {
+        s.elapsedSeconds += 1;
         updateTimerUI();
-        if (s.remainingSeconds % 10 === 0) saveState();
-        if (s.remainingSeconds === 0) {
-          appState.timerRunning = false;
-          saveState();
-          updateTimerUI();
-          openSubmitModal(true);
-        }
+        if (s.elapsedSeconds % 10 === 0) saveState();
       }
     }, 1000);
   }
@@ -698,15 +687,14 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function openSubmitModal(isTimeout) {
+  function openSubmitModal() {
     const s = state();
     if (s.submitted) return;
     const total = activeQuestions().length;
     const answered = Object.keys(s.answers).length;
     const flagged = Object.keys(s.flagged).length;
     const remaining = total - answered;
-    const prefix = isTimeout === true ? "⏰ หมดเวลาทำข้อสอบ 3 ชั่วโมงแล้ว! " : "";
-    el.modalSummary.textContent = `${prefix}${activeSet().shortTitle}: คุณตอบไปแล้ว ${answered} จาก ${total} ข้อ (คงเหลือ ${remaining} ข้อ, ปักธงทบทวน ${flagged} ข้อ) ต้องการส่งข้อสอบเพื่อคำนวณผลคะแนนและเปิดเฉลยทั้งหมดหรือไม่?`;
+    el.modalSummary.textContent = `${activeSet().shortTitle}: คุณตอบไปแล้ว ${answered} จาก ${total} ข้อ (คงเหลือ ${remaining} ข้อ, ปักธงทบทวน ${flagged} ข้อ) ต้องการส่งข้อสอบเพื่อคำนวณผลคะแนนและเปิดเฉลยทั้งหมดหรือไม่?`;
     el.submitModal.classList.remove("hidden");
   }
 
@@ -762,7 +750,7 @@
 
     el.btnTimerToggle.addEventListener("click", () => {
       const s = state();
-      if (s.submitted || s.remainingSeconds === 0) return;
+      if (s.submitted) return;
       appState.timerRunning = !appState.timerRunning;
       updateTimerUI();
     });
@@ -770,10 +758,10 @@
     el.btnTimerReset.addEventListener("click", () => {
       const s = state();
       if (s.submitted) return;
-      if (s.remainingSeconds < COUNTDOWN_SECONDS && !window.confirm("ต้องการรีเซ็ตเวลานับถอยหลังกลับเป็น 03:00:00 ใช่หรือไม่?")) {
+      if (s.elapsedSeconds > 0 && !window.confirm("ต้องการรีเซ็ตเวลาจับเวลากลับเป็น 00:00:00 ใช่หรือไม่?")) {
         return;
       }
-      s.remainingSeconds = COUNTDOWN_SECONDS;
+      s.elapsedSeconds = 0;
       appState.timerRunning = false;
       saveState();
       updateTimerUI();
