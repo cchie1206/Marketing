@@ -49,7 +49,6 @@
 
   function createEmptySetState(questions) {
     return {
-      mode: "practice",
       chapterFilter: "all",
       onlyFlagged: false,
       onlyWrong: false,
@@ -84,8 +83,6 @@
     metaSet3: document.getElementById("metaSet3"),
     metaSet4: document.getElementById("metaSet4"),
     sidebarSetTitle: document.getElementById("sidebarSetTitle"),
-    btnModePractice: document.getElementById("btnModePractice"),
-    btnModeExam: document.getElementById("btnModeExam"),
     timerBox: document.getElementById("timerBox"),
     timerDisplay: document.getElementById("timerDisplay"),
     btnTimerToggle: document.getElementById("btnTimerToggle"),
@@ -163,7 +160,6 @@
 
   function applySavedSetFields(target, saved) {
     if (!saved || typeof saved !== "object") return;
-    if (saved.mode === "exam" || saved.mode === "practice") target.mode = saved.mode;
     if (typeof saved.chapterFilter === "string") target.chapterFilter = saved.chapterFilter;
     if (typeof saved.currentQId === "number") target.currentQId = saved.currentQId;
     if (saved.answers && typeof saved.answers === "object") target.answers = saved.answers;
@@ -390,9 +386,7 @@
 
   function applyModeUI() {
     const s = state();
-    el.btnModePractice.classList.toggle("active", s.mode === "practice");
-    el.btnModeExam.classList.toggle("active", s.mode === "exam");
-    el.btnRevealOne.classList.toggle("hidden", s.mode !== "exam" || s.submitted);
+    el.btnRevealOne.classList.toggle("hidden", s.submitted);
     updateTimerUI();
   }
 
@@ -428,7 +422,7 @@
       btn.title = `ข้อที่ ${q.id}: ${q.topic}`;
 
       const userAns = s.answers[q.id];
-      const isRevealed = s.submitted || (s.mode === "practice" && userAns !== undefined);
+      const isRevealed = s.submitted;
 
       if (isRevealed && userAns !== undefined) {
         btn.classList.add(userAns === q.answer ? "correct" : "wrong");
@@ -474,10 +468,7 @@
 
     const idxInList = filtered.findIndex((item) => item.id === q.id);
     const userAns = s.answers[q.id];
-    const showFeedback =
-      s.submitted ||
-      (s.mode === "practice" && userAns !== undefined) ||
-      tempRevealId === q.id;
+    const showFeedback = s.submitted || tempRevealId === q.id;
 
     el.qNumber.textContent = `${activeSet().shortTitle} · ข้อที่ ${q.id} / ${questions.length}`;
     el.qChapter.textContent = q.chapterLabel;
@@ -512,7 +503,7 @@
         } else if (userAns === cIdx && cIdx !== q.answer) {
           btn.classList.add("is-wrong");
         }
-        if (s.submitted || (s.mode === "practice" && userAns !== undefined)) {
+        if (s.submitted) {
           btn.disabled = true;
         }
       } else if (userAns === cIdx) {
@@ -660,7 +651,6 @@
   function selectAnswer(qId, choiceIdx) {
     const s = state();
     if (s.submitted) return;
-    if (s.mode === "practice" && s.answers[qId] !== undefined) return;
     s.answers[qId] = choiceIdx;
     saveState();
     renderAll();
@@ -766,20 +756,6 @@
         const setId = tab.getAttribute("data-set");
         switchExamSet(setId);
       });
-    });
-
-    el.btnModePractice.addEventListener("click", () => {
-      state().mode = "practice";
-      tempRevealId = null;
-      saveState();
-      renderAll();
-    });
-
-    el.btnModeExam.addEventListener("click", () => {
-      state().mode = "exam";
-      tempRevealId = null;
-      saveState();
-      renderAll();
     });
 
     el.btnTheme.addEventListener("click", () => {

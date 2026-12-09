@@ -136,33 +136,6 @@ select {
   flex-wrap: wrap;
 }
 
-.mode-switch {
-  display: inline-flex;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 3px;
-}
-
-.mode-btn {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 7px;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.mode-btn.active {
-  background: var(--accent);
-  color: #111;
-  font-weight: 700;
-}
-
 .timer-pill {
   display: inline-flex;
   align-items: center;
@@ -1019,7 +992,6 @@ button {
 
   .chip-btn,
   .flag-btn,
-  .mode-btn,
   .timer-ctrl-btn {
     min-height: 40px;
   }
@@ -1099,11 +1071,6 @@ button {
     flex-shrink: 0;
     gap: 8px;
     flex-wrap: nowrap;
-  }
-
-  .mode-btn {
-    padding: 6px 9px;
-    font-size: 0.78rem;
   }
 
   .timer-pill {
@@ -1205,7 +1172,6 @@ button {
 
   .chip-btn,
   .flag-btn,
-  .mode-btn,
   .timer-ctrl-btn {
     min-height: 40px;
   }
@@ -1283,18 +1249,6 @@ button {
   .topbar-controls {
     width: 100%;
     gap: 6px;
-  }
-
-  .mode-switch {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .mode-btn {
-    padding: 7px 8px;
-    font-size: 0.8rem;
-    text-align: center;
   }
 
   .timer-pill {
